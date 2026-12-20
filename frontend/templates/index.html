@@ -156,7 +156,7 @@
             const text = await res.text();
             return { ok: res.ok, error: text || "Non-JSON response", status: res.status };
           }
-          return { ok: res.ok, data, status: res.status };
+          return { ok: res.ok, data, error: data?.message || data?.error, status: res.status };
         } catch (err) {
           return { ok: false, error: err.message || "Network error" };
         }
@@ -282,7 +282,7 @@
 
         const data = result.data;
         if (data.success) {
-          Swal.fire("OTP Sent", "Check email and SMS", "success").then(() => setSignupStep("otp_sent"));
+          Swal.fire("OTP Sent", "Check your inbox or phone", "success").then(() => setSignupStep("otp_sent"));
         } else {
           Swal.fire("Error", data.message || "Failed to send OTP", "error");
         }

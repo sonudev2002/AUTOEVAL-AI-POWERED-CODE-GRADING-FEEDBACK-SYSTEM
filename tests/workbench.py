@@ -125,3 +125,24 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,key,page.evaluate('document.documentElement.scrollWidth'))
     if os.getenv('AE_SHOTS') and width in (360,1280):page.screenshot(path='/tmp/'+key.split('/')[0]+str(width)+'.png')
   assert not errors,errors
+ if phase>=19:
+  from backend import challenges
+  from tempfile import TemporaryDirectory
+  with app.test_request_context('/'),TemporaryDirectory() as td:
+   challenges.ROOT=td
+   addr='test@example.invalid'
+   assert challenges.issue(addr,'signup','123456')
+   assert not challenges.issue(addr,'signup','654321')
+   assert not challenges.verify(addr,'000000')
+   assert challenges.verify(addr,'123456')
+   assert not challenges.consume(addr,'reset')
+   assert challenges.issue('b@example.invalid','reset','654321')
+   assert challenges.verify('b@example.invalid','654321')
+   assert challenges.consume('b@example.invalid','reset')
+   assert not challenges.consume('b@example.invalid','reset')
+   assert challenges.issue('c@example.invalid','signup','123456')
+   assert challenges.verify('c@example.invalid','123456')
+   assert challenges.consume('c@example.invalid','signup')
+  assert page.get_by_role('button',name='Change theme').count()==1
+  page.click('#mode');assert page.locator('html').get_attribute('data-theme')=='dark'
+  assert not errors,errors

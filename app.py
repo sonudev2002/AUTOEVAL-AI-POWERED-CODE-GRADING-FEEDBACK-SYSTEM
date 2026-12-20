@@ -135,7 +135,8 @@ app.wsgi_app = SharedDataMiddleware(
 )
 
 # Enable CORS for frontend-backend communication
-CORS(app)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")))
 from backend.desk import install as install_workspace, can_manage
 install_workspace(app)
 
@@ -244,6 +245,28 @@ def inject_user_role():
     """Attach current user's role to Flask's global `g` object."""
     user = session.get("user")
     g.current_user_role = user.get("role") if user else None
+    if request.method in ("POST","PUT","DELETE","PATCH") and request.headers.get("Sec-Fetch-Site")=="cross-site":
+        abort(403)
+    if request.path.startswith("/admin/") and g.current_user_role!="admin":
+        abort(403)
+    if request.path in ("/update-assignment","/delete-assignment") and g.current_user_role=="instructor":
+        from backend.desk import cursor
+        with cursor() as cur:
+            cur.execute("SELECT instructor_id FROM assignment WHERE assignment_id=%s",((request.get_json(silent=True) or {}).get("assignment_id"),))
+            row=cur.fetchone()
+        if not row or row["instructor_id"]!=user["user_id"]:
+            abort(403)
+    if request.path.startswith("/notifications/") and g.current_user_role!="admin":
+        if not user or (request.view_args or {}).get("user_id",user["user_id"])!=user["user_id"]:
+            abort(403)
+        if request.endpoint=="mark_read":
+            from backend.desk import cursor
+            with cursor() as cur:
+                cur.execute("SELECT user_id FROM notification WHERE notification_id=%s",(request.view_args["notification_id"],))
+                row=cur.fetchone()
+            if not row or row["user_id"]!=user["user_id"]:
+                abort(403)
+
 
 
 # ============================================================
@@ -687,34 +710,16 @@ def view_code():
     if not rel_path:
         return jsonify({"error": "No path provided"}), 400
 
-    try:
-        # --- Remote file fetch (e.g., Cloudinary raw link) ---
-        if rel_path.startswith(("http://", "https://")):
-            r = requests.get(rel_path, timeout=10)
-            if r.status_code == 200:
-                return jsonify({"code": r.text})
-            return (
-                jsonify({"error": f"Failed to fetch remote file ({r.status_code})"}),
-                404,
-            )
-
-        # --- Local file read (submitted_codes folder) ---
-        import os
-
-        base_dir = os.path.join(app.root_path, "mca_final_project", "submitted_codes")
-        safe_path = os.path.abspath(
-            os.path.join(base_dir, rel_path.replace("\\", "/").lstrip("/"))
-        )
-
-        if not safe_path.startswith(base_dir) or not os.path.exists(safe_path):
-            return jsonify({"error": "File not found"}), 404
-
-        with open(safe_path, "r", encoding="utf-8") as f:
-            return jsonify({"code": f.read()})
-
-    except Exception as e:
-        app.logger.exception("Error loading code")
-        return jsonify({"error": f"Exception: {e}"}), 500
+    from backend.desk import load_source, cursor
+    user=session.get('user') or {}
+    if not user.get("user_id"):
+        abort(401)
+    with cursor() as cur:
+        cur.execute("SELECT s.user_id,a.instructor_id FROM code_submission s JOIN assignment a ON a.assignment_id=s.assignment_id WHERE s.code_path=%s LIMIT 1",(rel_path,))
+        row=cur.fetchone()
+    if not row or (row["user_id"]!=user["user_id"] and not can_manage(user,row["instructor_id"])):
+        abort(403)
+    return jsonify(code=load_source(rel_path))
 
 
 # ============================================================
@@ -2203,7 +2208,7 @@ def check_email():
         else:
             return jsonify({"exists": False, "message": "Email available"})
     except Exception as e:
-        return jsonify({"exists": False, "message": f"Error checking email: {e}"})
+        return jsonify(error="Email lookup temporarily unavailable"),503
 
 
 # -------------------- Create User --------------------

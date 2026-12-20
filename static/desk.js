@@ -86,7 +86,7 @@ function editor(q){mountEditor(q)}
 views.solve=id=>{
  const q=getQ(id),i=Q.indexOf(q);if(!q){main.textContent='Problem unavailable.';return}
  cache.set('last',q.id);
- main.innerHTML='<div class="spread"><a href="#problems">← All problems</a><div class="row">'+(i?'<a href="#solve/'+Q[i-1].id+'">← Previous</a>':'')+(i<Q.length-1?'<a href="#solve/'+Q[i+1].id+'">Next →</a>':'')+'</div></div><div id="studio"><article class="card stack" id="reading"></article><div id="divider" role="separator" tabindex="0" aria-label="Resize panels"></div><section id="coding" class="card stack"></section></div>';
+ main.innerHTML='<div class="spread"><a href="#problems">← All problems</a><div class="row">'+(i?'<a href="#solve/'+Q[i-1].id+'">← Previous</a>':'')+(i<Q.length-1?'<a href="#solve/'+Q[i+1].id+'">Next →</a>':'')+'</div></div><div id="studio"><article class="card stack" id="reading"></article><div id="divider" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize panels"></div><section id="coding" class="card stack"></section></div>';
  describe(q);editor(q)
 };
 const templates={python3:'# Read from standard input\n',cpp:'#include <iostream>\nusing namespace std;\nint main(){\n    \n}\n',c:'#include <stdio.h>\nint main(void){\n    return 0;\n}\n',java:'import java.util.*;\npublic class Main {\n    public static void main(String[] args){\n    }\n}\n'};
@@ -267,3 +267,10 @@ function adminTools(){
 const bottom=document.createElement('div');bottom.className='bottom';
 bottom.innerHTML=Object.entries(menu).filter(([k])=>['home','problems','topics','history','settings'].includes(k)).map(([k,v])=>'<a href="#'+k+'">'+icon(k)+esc(v)+'</a>').join('');body.append(bottom);
 $('#sidebar').addEventListener('click',e=>{if(e.target.closest('a'))body.classList.remove('drawer')});
+body.classList.toggle('staff',U.role!=='student');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(cache.get('theme','system')==='system')theme('system')});
+window.addEventListener('keydown',e=>{
+ if(pageId()==='solve'&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){
+  e.preventDefault();if(!e.shiftKey)$('#run')?.click()
+ }
+});

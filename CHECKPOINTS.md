@@ -21,3 +21,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 16 · Instructor studio, CSV and JSON batch validation, duplicate rejection and local draft persistence.
 - 17 · Admin links and configuration labels checked with an unconfigured grader. Health checks use read-only queries.
 - 18 · Responsive student screens checked at 360, 816 and 1280 px, including editor and problem cards.
+- 19 · TiDB cert verification, reset/signup isolation, rate limit, OTP replay rejection, server session settings, source permissions, theme and keyboard checks.

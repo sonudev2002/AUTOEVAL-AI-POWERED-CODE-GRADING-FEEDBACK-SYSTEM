@@ -35,4 +35,4 @@ ENV PYTHONUNBUFFERED=1 \
 EXPOSE 10000
 
 # --- Start App ---
-CMD gunicorn app:app --bind 0.0.0.0:$PORT --workers=2 --timeout=180
+CMD export AE_RUNTIME_DIR="$(mktemp -d)" && export FLASK_SECRET_KEY="${FLASK_SECRET_KEY:-$(python -c 'import secrets;print(secrets.token_hex(32))')}" && exec gunicorn app:app --bind 0.0.0.0:$PORT --workers=2 --timeout=180

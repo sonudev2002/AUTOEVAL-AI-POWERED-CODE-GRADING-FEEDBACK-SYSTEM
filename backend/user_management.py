@@ -16,6 +16,8 @@ import uuid
 import smtplib
 import requests
 import random
+import secrets
+from backend import challenges
 import logging
 import traceback
 from decimal import Decimal
@@ -132,7 +134,7 @@ def now_ist() -> datetime:
 # 👥 Global Structures (in-memory for validation/testing)
 # ============================================================
 USERS: list = []  # used for temporary uniqueness checks
-OTP_STORE: dict = {}  # in-memory OTP storage (fallback, not for prod)
+
 
 
 # ============================================================
@@ -235,7 +237,7 @@ def save_profile_picture(file) -> str | None:
 # -------------------- OTP Generation & Delivery --------------------
 def generate_otp():
     print("user management inside generate_otp()")
-    return f"{random.randint(100000, 999999)}"
+    return f"{100000+secrets.randbelow(900000)}"
 
 
 def send_email_otp(to_email: str, otp: str) -> bool:
@@ -259,7 +261,7 @@ def send_email_otp(to_email: str, otp: str) -> bool:
 
     try:
         with smtplib.SMTP(smtp_server, smtp_port, timeout=10) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=__import__("ssl").create_default_context())
             smtp.login(smtp_user, password)
             smtp.send_message(msg)
         return True
@@ -303,11 +305,8 @@ def send_otp_email():
         return jsonify({"success": False, "message": "Email not found"}), 404
     otp = generate_otp()
 
-    OTP_STORE[email] = {
-        "otp": otp,
-        "expires": time.time() + 300,
-        "verified": False,
-    }
+    if not challenges.issue(email,"reset",otp):
+        return jsonify(success=False,message="Wait 30 seconds before requesting another code."),429
     email_sent = send_email_otp(email, otp)
     if email_sent:
         return jsonify({"success": True, "message": "OTP sent successfully"}), 200
@@ -326,13 +325,8 @@ def send_otp():
         return jsonify({"success": False, "message": "Email and mobile required"}), 400
 
     otp = generate_otp()
-    OTP_STORE[email] = {
-        "otp": otp,
-        "mobile": mobile,
-        "expires": systime.time() + 300,
-        "verified": False,
-    }
-
+    if not challenges.issue(email,"signup",otp):
+        return jsonify(success=False,message="Wait 30 seconds before requesting another code."),429
     email_sent = send_email_otp(email, otp)
     sms_sent = send_sms_otp(mobile, otp)
 
@@ -348,17 +342,8 @@ def verify_otp():
     data = request.get_json()
     email = data.get("email")
     otp = data.get("otp")
-    record = OTP_STORE.get(email)
-
-    if not record:
-        return jsonify({"valid": False, "message": "No OTP request found"}), 400
-    if systime.time() > record["expires"]:
-        del OTP_STORE[email]
-        return jsonify({"valid": False, "message": "OTP expired"}), 400
-    if record["otp"] != otp:
-        return jsonify({"valid": False, "message": "Invalid OTP"}), 401
-
-    record["verified"] = True
+    if not email or not otp or not challenges.verify(email,otp):
+        return jsonify(valid=False,message="Invalid or expired code."),401
     return jsonify({"valid": True, "message": "OTP verified"}), 200
 
 
@@ -368,20 +353,12 @@ def register_user():
     print("user management inside register_userU()")
     data = request.form
     email = data.get("email")
-    otp_record = OTP_STORE.get(email)
-
-    # Detect if this request came from admin
-    from_admin = request.path.startswith("/admin/")
-
-    # OTP check for non-admin registrations
+    from_admin=request.path.startswith("/admin/") and session.get("user",{}).get("role")=="admin"
     if not from_admin:
-        otp_record = OTP_STORE.get(email)
-        if not otp_record or not otp_record.get("verified"):
-            return jsonify({"error": "OTP verification required"}), 403
-
-    # For normal users — remove verified OTP record
-    if not from_admin:
-        OTP_STORE.pop(email, None)
+        if data.get("role","student") not in ("student","instructor"):
+            return jsonify(error="Invalid role"),403
+        if not email or not challenges.consume(email,"signup"):
+            return jsonify(error="Verify a new signup code first."),403
 
     if is_email_registered(email):
         return jsonify({"error": "Email already registered"}), 409
@@ -437,7 +414,7 @@ def register_user():
         )
 
         conn.commit()
-        OTP_STORE.pop(email, None)
+
         return (
             jsonify(
                 {"success": True, "message": "Signup successful", "redirect": True}
@@ -469,6 +446,13 @@ def user_verify() -> Response:
 
     try:
         conn = get_connection()
+        if conn is None:
+            raise ConnectionError("Database connection unavailable")
+    except Exception:
+        logger.exception("Login database connection failed")
+        return jsonify({"success": False, "message": "Login temporarily unavailable. Please try again later."}), 503
+
+    try:
         with conn.cursor(dictionary=True) as cursor:
             cursor.execute(
                 """
@@ -553,7 +537,7 @@ def user_verify() -> Response:
         else:
             return jsonify({"success": False, "message": "Invalid email or password"})
     except Exception as e:
-        return jsonify({"success": False, "message": str(e)})
+        return jsonify({"success": False, "message": "Account service temporarily unavailable."})
     finally:
         conn.close()
 
@@ -592,6 +576,9 @@ def change_password():
     # 1. Validation
     if not email or not role or not password:
         return jsonify({"success": False, "error": "Missing required fields"}), 400
+
+    if not challenges.consume(email,"reset"):
+        return jsonify(success=False,error="Verify a password reset code first."),403
 
     # 2. Check if email exists
     if not is_email_registered(email):

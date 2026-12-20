@@ -44,6 +44,17 @@ def get_connection():
             render_env or railway_env or not host.startswith(("localhost", "127.0.0.1"))
         )
 
+    tls_options = {}
+    if host.lower().endswith(".tidbcloud.com"):
+        import certifi
+
+        use_ssl = True
+        tls_options = {
+            "ssl_ca": certifi.where(),
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True,
+        }
+
     try:
         # Create MySQL connection
         connection = mysql.connector.connect(
@@ -53,7 +64,7 @@ def get_connection():
             database=database,
             port=port,
             ssl_disabled=not use_ssl,
-            ssl_verify_identity=False,  # Render supports self-signed certs
+            **tls_options,
             connection_timeout=10,
         )
 
