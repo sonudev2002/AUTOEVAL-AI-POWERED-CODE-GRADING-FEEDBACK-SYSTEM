@@ -95,3 +95,7 @@ with sync_playwright() as p:
   page.click('[data-view]');assert 'print(42)' in page.inner_text('#v19')
   page.fill('#filter','missing');assert not page.locator('[data-view]').count()
   page.fill('#filter','python');assert page.locator('[data-view]').count()
+ if phase>=15:
+  visit('analytics','.grid .heat')
+  assert '100%' in page.inner_text('.stats') and 'python3' in page.inner_text('.grid')
+  assert not errors,errors

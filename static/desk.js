@@ -213,3 +213,13 @@ views.history=()=>{
   }catch(e){toast(e.message)}
  };refresh()
 };
+views.analytics=()=>{
+ const freq=key=>S.reduce((m,s)=>{const k=key(s);m.set(k,(m.get(k)||0)+1);return m},new Map());
+ const bars=(label,map)=>'<section class="card stack"><h2>'+label+'</h2>'+([...map].map(([k,v])=>'<div><div class="spread"><span>'+esc(k)+'</span><b>'+v+'</b></div><progress max="'+Math.max(1,S.length)+'" value="'+v+'"></progress></div>').join('')||'No submissions yet.')+'</section>';
+ let best=0,current=0,prev;
+ for(const d of Object.keys(counts).sort()){current=Date.parse(d)-prev===86400000?current+1:1;best=Math.max(current,best);prev=Date.parse(d)}
+ const weak=topics.map(t=>Q.filter(q=>q.topic===t)).sort((a,b)=>a.filter(x=>solved.has(x.id)).length/a.length-b.filter(x=>solved.has(x.id)).length/b.length);
+ const next=weak.flat().find(q=>!solved.has(q.id));
+ main.innerHTML='<h1>Learning analytics</h1>'+stats()+'<div class="grid"><section class="card stack"><h2>Activity · best streak '+best+' days</h2>'+activity()+'<p>'+(next?'Try next · '+link(next):'No remaining problems.')+'</p></section>'+
+ bars('Last seven days',new Map(Array.from({length:7},(_,i)=>[daysAgo(6-i),counts[daysAgo(6-i)]||0])))+bars('By language',freq(s=>s.lang))+bars('By difficulty',freq(s=>getQ(s.id)?.level||'Archived'))+bars('By month',freq(s=>s.stamp.slice(0,7)))+bars('Outcomes',freq(s=>passed(s)?'Accepted':!s.total?'Pending':s.passed?'Partial':'No tests passed'))+'</div><section class="card stack"><h2>Topics · lowest completion first</h2>'+weak.map(a=>'<div>'+progress(a[0].topic)+'</div>').join('')+'</section><a href="/performance_history/'+U.id+'">Full performance report →</a>'
+};

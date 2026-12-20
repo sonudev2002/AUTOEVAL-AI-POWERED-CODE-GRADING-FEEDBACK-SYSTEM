@@ -17,3 +17,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 12 · Compared public expected vs actual output, accepted panel, timing and scores using browser fixtures.
 - 13 · Expandable feedback, code quality and hints. Checked escaped feedback markup. AI service not called.
 - 14 · Submission filters, per-user source retrieval, local history and restoration controls. Verified saved code rendering.
+- 15 · Activity, difficulty and language breakdowns, recommendations and accuracy checked against submission fixture.
