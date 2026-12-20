@@ -53,3 +53,7 @@ def install(app):
                 return dashboard(user)
             except Exception:
                 current_app.logger.exception("Workspace unavailable, using original dashboard")
+
+def can_manage(user,owner):
+    return bool(user.get("user_id")) and (user.get("role")=="admin" or
+        (user.get("role")=="instructor" and owner==user.get("user_id")))

@@ -136,7 +136,7 @@ app.wsgi_app = SharedDataMiddleware(
 
 # Enable CORS for frontend-backend communication
 CORS(app)
-from backend.desk import install as install_workspace
+from backend.desk import install as install_workspace, can_manage
 install_workspace(app)
 
 # Ensure uploads directory exists
@@ -585,7 +585,12 @@ def fetch_assignments(repo_id):
 @app.route("/api/assignment/<int:assignment_id>")
 def fetch_assignment_details(assignment_id):
     """Fetch assignment details by assignment ID."""
+    user=session.get("user") or {}
+    if not user.get("user_id"):
+        abort(401)
     assignment = get_assignment_details(assignment_id)
+    if assignment and not can_manage(user,assignment.get("instructor_id")):
+        assignment.pop("test_cases",None)
     if assignment:
         return jsonify(assignment)
     return jsonify({"error": "Assignment not found"}), 404
@@ -744,6 +749,10 @@ def code_submission_report():
             404,
         )
 
+    if session["user"]["role"]=="student":
+        if (details.get("submission") or {}).get("user_id")!=session["user"]["user_id"]:
+            abort(403)
+        details["testcases"]=[]
     return render_template("code_submission_report.html", result=details)
 
 
@@ -779,6 +788,8 @@ def open_code_editor(assignment_id):
             }
             return redirect(url_for(dashboard_map.get(user.get("role"), "index")))
 
+        if user.get("role")=="student":
+            details.pop("testcases",None)
         return render_template("code_editor.html", detail=details, id=assignment_id)
 
     except Exception as e:

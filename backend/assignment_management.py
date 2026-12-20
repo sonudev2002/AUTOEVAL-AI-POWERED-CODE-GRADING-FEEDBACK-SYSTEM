@@ -729,23 +729,24 @@ class Code_editor:
                         )
                 result["examples"] = examples
 
-                # 3) Test cases
-                cursor.execute(
-                    """
-                    SELECT testcase_id, input_data, expected_data
-                    FROM test_cases
-                    WHERE assignment_id = %s
-                    ORDER BY testcase_id ASC
-                    """,
-                    (ass_id,),
-                )
-                tc_rows = cursor.fetchall()
-                result["testcases"] = (
-                    Code_editor._rows_to_dict_list(cursor, tc_rows) if tc_rows else []
-                )
-
+                if role=="admin" or (role=="instructor" and base.get("instructor_user_id")==user_id):
+                    # 3) Test cases
+                    cursor.execute(
+                        """
+                        SELECT testcase_id, input_data, expected_data
+                        FROM test_cases
+                        WHERE assignment_id = %s
+                        ORDER BY testcase_id ASC
+                        """,
+                        (ass_id,),
+                    )
+                    tc_rows = cursor.fetchall()
+                    result["testcases"] = (
+                        Code_editor._rows_to_dict_list(cursor, tc_rows) if tc_rows else []
+                    )
+    
                 # 4) Past submissions
-                if role in ("admin", "instructor"):
+                if role=="admin" or (role=="instructor" and base.get("instructor_user_id")==user_id):
 
                     cursor.execute(
                         """

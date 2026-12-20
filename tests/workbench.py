@@ -75,3 +75,9 @@ with sync_playwright() as p:
  if phase>=10:
   from judge_checks import run_checks
   run_checks()
+ if phase>=11:
+  from backend.desk import can_manage
+  for role,who,allowed in [('student',1,False),('instructor',2,False),('admin',2,True),('instructor',1,True)]:
+   assert can_manage(dict(role=role,user_id=who),1)==allowed
+  assert not can_manage({},None)
+  assert 'expected_data' not in html and 'test_cases' not in html

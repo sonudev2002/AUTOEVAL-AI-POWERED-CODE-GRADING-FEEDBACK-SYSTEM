@@ -550,7 +550,7 @@
           <div class="card" style="margin-bottom: 10px">
             <h4 style="margin: 0 0 8px 0">Feedback & Suggestions</h4>
             <div style="white-space: pre-wrap">
-              {{ result.feedback_html | safe if result.feedback_html else "No
+              {{ result.feedback_raw if result.feedback_raw else "No
               feedback." }}
             </div>
           </div>
