@@ -56,3 +56,7 @@ with sync_playwright() as p:
  if phase>=6:
   visit('topics','.grid progress');assert page.locator('.grid progress').get_attribute('max')=='1'
   page.click('.grid a.spread');page.wait_for_selector('#topic');assert page.input_value('#topic')=='Arrays'
+ if phase>=7:
+  visit('solve/7','#reading');page.click('#tabs button:text("Hints")');page.click('summary')
+  assert page.locator('#detail').inner_text().endswith('Try prefixes.')
+  page.click('#tabs button:text("Examples")');assert page.locator('#detail pre').count()==2

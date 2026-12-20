@@ -72,3 +72,20 @@ views.topics=()=>{
  return '<section class="card stack"><div class="row">'+icon('topics')+'<small>'+list.length+' problems</small></div><div>'+progress(t)+'</div><div class="row">'+[...new Set(list.map(q=>q.level))].map(l=>badge({level:l})).join('')+'</div><a class="btn" href="#solve/'+next.id+'">Continue →</a></section>'
  }).join('')+'</div>'+(topics.length?'':'<p>No repositories with published problems yet.</p>')
 };
+function samples(q){return q.examples.map((x,i)=>'<section><h3>Example '+(i+1)+'</h3><small>Input</small><pre>'+esc(x.i)+'</pre><small>Output</small><pre>'+esc(x.o)+'</pre><p>'+esc(x.note)+'</p></section>').join('')||'No public examples.'}
+function describe(q){
+ const text=esc(q.description).replace(/\b(Input|Output|Constraints):/gi,'<h3>$1</h3>');
+ const panels={'Description':'<div class="prose">'+text+'</div>'+samples(q),'Examples':samples(q),'Hints':'<details><summary>Reveal hint</summary><p>'+esc(q.hint||'No hint published.')+'</p></details>',
+ 'Submissions':S.filter(s=>s.id===q.id).map(s=>'<a href="/code_submission_report?submission_id='+s.sid+'">'+esc(s.stamp)+' · '+esc(s.lang)+'</a>').join('')||'No attempts yet.',
+ 'Editorial':solved.has(q.id)?esc(S.find(s=>s.id===q.id&&passed(s)).feedback||'No editorial published.'):'Unlock a review by passing all tests.'};
+ $('#reading').innerHTML='<div class="row">'+badge(q)+'<small>'+topic(q.topic)+' · '+q.marks+' marks</small></div><h2>'+title(q)+'</h2><small>Due '+esc(q.due)+'</small><div id="tabs" class="row">'+Object.keys(panels).map(k=>'<button class="quiet">'+k+'</button>').join('')+'</div><div id="detail" class="stack"></div><a href="/code_editor/'+q.id+'?classic=1">Open classic editor ↗</a>';
+ $('#tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){for(const x of $('#tabs').children)x.classList.toggle('active',x===e.target);$('#detail').innerHTML=panels[e.target.textContent]}};
+ $('#tabs button').click()
+}
+function editor(q){}
+views.solve=id=>{
+ const q=getQ(id),i=Q.indexOf(q);if(!q){main.textContent='Problem unavailable.';return}
+ cache.set('last',q.id);
+ main.innerHTML='<div class="spread"><a href="#problems">← All problems</a><div class="row">'+(i?'<a href="#solve/'+Q[i-1].id+'">← Previous</a>':'')+(i<Q.length-1?'<a href="#solve/'+Q[i+1].id+'">Next →</a>':'')+'</div></div><div id="studio"><article class="card stack" id="reading"></article><div id="divider" role="separator" tabindex="0" aria-label="Resize panels"></div><section id="coding" class="card stack"></section></div>';
+ describe(q);editor(q)
+};

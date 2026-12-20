@@ -9,3 +9,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 4 · Student dashboard cards, next question, 105-day heatmap and existing schema queries.
 - 5 · Problem search, filter reset, bookmark persistence and random picker.
 - 6 · Topic progress, difficulty badges and repository-to-problem navigation.
+- 7 · Public examples, hints and assignment tabs exercised.
