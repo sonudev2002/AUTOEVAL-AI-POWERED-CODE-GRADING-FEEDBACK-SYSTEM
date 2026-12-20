@@ -159,7 +159,7 @@ def index():
 @app.route("/healthz")
 def health_check():
     """Simple health check endpoint for uptime monitoring."""
-    return {"status": "ok", "message": "Healthy"}, 200
+    return {"status": "ok", "message": "Healthy", "workspace": "2026.12.20"}, 200
 
 
 @app.route("/about")

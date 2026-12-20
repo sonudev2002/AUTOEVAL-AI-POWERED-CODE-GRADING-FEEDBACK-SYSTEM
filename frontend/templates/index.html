@@ -135,7 +135,20 @@
         </form>
     </section>
   </main>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+    const Swal={async fire(title,message,icon){
+      const params=typeof title==='object'?title:{title,text:message,icon};
+      const target=document.querySelector('.access form.visible');
+      if(!target)return;
+      document.querySelectorAll('.access .notice').forEach(n=>n.remove());
+      const n=document.createElement('p');
+      n.className='notice '+(params.icon==='success'?'success':'');
+      n.setAttribute('role','status');
+      n.textContent=[params.title,params.text].filter(Boolean).join(' · ');
+      target.querySelector('h1').after(n);
+      if(params.icon==='error')n.scrollIntoView({block:'nearest'});
+    }};
+    </script>
 
     <script>
       /* -------------------- helpers -------------------- */
@@ -164,6 +177,7 @@
 
       /* -------------------- 1. Tab switching -------------------- */
       function showTab(tab) {
+        document.querySelectorAll(".notice").forEach(n=>n.remove());
         const target = document.getElementById(`${tab}-form`);
         document.querySelectorAll(".access form").forEach(form => {
           form.classList.toggle("visible", form === target);
@@ -259,12 +273,13 @@
 
       // Signup OTP requests
       async function sendOTP() {
+        if(!signupForm.reportValidity())return;
         const email = (signupForm.elements["email"] || {}).value || "";
         const mobile = (signupForm.elements["mobile"] || {}).value || "";
         const role = (signupForm.elements["role"] || {}).value || "";
 
-        if (!email && !mobile) {
-          Swal.fire("Error", "Please provide email or mobile", "error");
+        if (!email || !mobile) {
+          Swal.fire("Error", "Provide both email and mobile", "error");
           return;
         }
 
@@ -312,6 +327,7 @@
         if (data.valid) {
           Swal.fire("OTP Verified", "You can now signup", "success");
           setSignupStep("verified");
+          signupBtn.focus();
         } else {
           Swal.fire("OTP Failed", data.message || "Invalid OTP", "error");
         }
