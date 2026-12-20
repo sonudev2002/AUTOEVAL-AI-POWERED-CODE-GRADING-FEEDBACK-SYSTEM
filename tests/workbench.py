@@ -32,3 +32,15 @@ with sync_playwright() as p:
   page.evaluate("setSignupStep('otp_sent')")
   page.locator('#otp').fill('12 34 56');assert page.locator('#otp').input_value()=='123456'
   assert not errors,errors
+ if phase>=3:
+  data=dict(user=dict(id=1,name='Ada',role='student'),problems=[dict(id=7,title='Balance index',topic='Arrays',level='Easy',marks=5,due='2030-12-31',description='Find the pivot. Input: n integers. Output: An index.',hint='Try prefixes.',examples=[dict(i='2 1 2',o='-1',note='No pivot')])],history=[],messages=[],ranking=[])
+  def load():
+   global html
+   with app.test_request_context('/'):html=render_template('desk.html',data=data)
+   page.goto('https://ae.test/');page.reload()
+  load()
+  page.keyboard.press('Control+k');page.fill('#lookup','Balance')
+  assert page.locator('#matches').inner_text().endswith('Balance index')
+  page.keyboard.press('Escape');page.click('#collapse');assert page.locator('body.compact').count()
+  page.click('#collapse')
+  assert not errors,errors

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoEval · Workspace</title><link rel="stylesheet" href="/static/desk.css">
+<script id="initial" type="application/json">{{ data|tojson }}</script>
+<script defer src="/static/desk.js"></script></head><body>
+<a class="skip" href="#content">Skip navigation</a>
+<aside id="sidebar"><a href="#home" class="logo"><b>&lt;/&gt;</b><span>AutoEval</span></a>
+<nav id="nav" aria-label="Workspace"></nav>
+<div class="foot"><a href="/report_issue/form">Report an issue</a><a id="classic">Classic dashboard</a><a href="/logout">Sign out</a></div></aside>
+<div id="shell"><header class="spread"><div class="row"><button id="collapse" class="quiet" aria-label="Toggle navigation">☰</button><strong id="crumb">Dashboard</strong></div>
+<div class="row"><button id="find" class="sub">Search <kbd>Ctrl K</kbd></button><button id="mode" class="quiet" aria-label="Change theme">◐</button><a href="#notifications" id="bell" aria-label="Notifications"></a><a id="avatar" aria-label="My profile"></a></div></header>
+<main id="content" tabindex="-1" class="stack"></main></div>
+<dialog id="palette"><div class="spread"><h2>Quick search</h2><button onclick="this.closest('dialog').close()">Close</button></div><input id="lookup" type="search" placeholder="Find a problem or page" aria-label="Quick search"><div id="matches" class="stack"></div></dialog>
+<output id="toast" role="status" hidden></output></body></html>
