@@ -1,0 +1,5 @@
+# AutoEval delivery checks
+
+Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production database writes. Each checkpoint parses backend Python and Jinja templates, checks JavaScript syntax and runs applicable regression tests.
+
+- 0 · 98 existing Flask route declarations and 25 schema tables inventoried. Live login differs from main.
