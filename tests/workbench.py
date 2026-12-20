@@ -81,3 +81,9 @@ with sync_playwright() as p:
    assert can_manage(dict(role=role,user_id=who),1)==allowed
   assert not can_manage({},None)
   assert 'expected_data' not in html and 'test_cases' not in html
+ if phase>=12:
+  page.route('**/run',lambda r:r.fulfill(json=[dict(stdout='7',state='Completed',stderr='')]))
+  page.route('**/submit-code',lambda r:r.fulfill(json=dict(submission_id=19,grade='A',score=94,feedback='Correct <sample>',complexity=2,tests=dict(total=8,passed=8,state='Accepted',avg_time=.01,memory_usage=99))))
+  page.click('#run');page.wait_for_selector('text=Wrong answer')
+  page.click('#submit');page.wait_for_selector('text=8 / 8 passed')
+  assert '94.0%' in page.inner_text('#log')

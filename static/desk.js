@@ -140,4 +140,34 @@ function mountEditor(q){
  bindJudge(context);
  cleanup=()=>{disposed=true;clearInterval(ticks);const model=ed?.getModel();ed?.dispose();model?.dispose()}
 }
-function bindJudge(ctx){}
+function bindJudge(ctx){controlsForJudge(ctx)}
+function controlsForJudge(ctx){
+ let result='Submit a solution to see its grade.',output='Run code to see output.';
+ const {log,code,q}=ctx,run=$('#run'),submit=$('#submit');
+ $('#evaluation').onclick=()=>log.innerHTML=result;
+ $('#output').onclick=()=>log.innerHTML=output;
+ async function evaluate(grading){
+  const source=code(),lang=ctx.language(),inputs=ctx.inputs(),isCustom=ctx.custom();
+  if(!source.trim()||(!grading&&!inputs.length)){toast('Provide code and a test input.');return}
+  run.disabled=submit.disabled=true;log.textContent=grading?'Evaluating submission…':'Running code…';
+  try{
+   const response=await fetch(grading?'/submit-code':'/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(grading?{assignment_id:q.id,source_code:source,language:lang}:{code:source,lang,inputs})});
+   const data=await response.json();
+   if(!response.ok)throw Error(data.message||data.error||'Execution unavailable.');
+   if(grading){
+     const t=data.tests;
+     const row={id:q.id,sid:data.submission_id,stamp:new Date().toISOString().slice(0,19).replace('T',' '),lang,passed:t.passed,total:t.total,score:data.score,grade:data.grade,feedback:data.feedback,complexity:data.complexity,seconds:t.avg_time,memory:t.memory_usage};
+     cache.set('attempt.'+row.sid,source);S.unshift(row);attempted.add(q.id);if(passed(row))solved.add(q.id);
+     counts[daysAgo(0)]=(counts[daysAgo(0)]||0)+1;
+     result='<div class="spread"><h2>'+esc(t.state)+'</h2><b>'+t.passed+' / '+t.total+' passed</b></div><progress max="'+t.total+'" value="'+t.passed+'"></progress><p>Grade '+esc(row.grade)+' · '+Number(row.score).toFixed(1)+'% · '+(1000*t.avg_time).toFixed(1)+' ms average · '+t.memory_usage+' KB peak</p>'+review(row,q)+'<a href="/code_submission_report?submission_id='+row.sid+'">Full report →</a>';
+   }else output=data.map((r,i)=>{
+      const ok=r.state==='Completed'&&(isCustom||r.stdout.trim()===q.examples[i].o.trim());
+      return '<article><h3>'+ (isCustom?'Custom run':'Example '+(i+1))+' · '+esc(ok?(isCustom?'Completed':'Passed'):r.state==='Completed'?'Wrong answer':r.state)+'</h3><div class="grid"><div>Actual<pre>'+esc(r.stdout)+'</pre></div>'+(isCustom?'':'<div>Expected<pre>'+esc(q.examples[i].o)+'</pre></div>')+'</div>'+(r.stderr?'<b>Console</b><pre>'+esc(r.stderr)+'</pre>':'')+'</article>'
+   }).join('');
+   if(ctx.alive())log.innerHTML=grading?result:output
+  }catch(e){if(ctx.alive())log.textContent=e.message}
+  finally{run.disabled=submit.disabled=false}
+ }
+ run.onclick=()=>evaluate(false);submit.onclick=()=>evaluate(true)
+}
+function review(row,q){return ''}
