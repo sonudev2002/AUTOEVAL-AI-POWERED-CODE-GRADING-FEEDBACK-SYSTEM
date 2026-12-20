@@ -87,3 +87,6 @@ with sync_playwright() as p:
   page.click('#run');page.wait_for_selector('text=Wrong answer')
   page.click('#submit');page.wait_for_selector('text=8 / 8 passed')
   assert '94.0%' in page.inner_text('#log')
+ if phase>=13:
+  assert 'Correct <sample>' in page.inner_text('#log') and not page.locator('sample').count()
+  assert page.locator('#log details').count()==4

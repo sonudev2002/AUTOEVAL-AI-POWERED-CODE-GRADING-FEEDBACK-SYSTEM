@@ -15,3 +15,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 10 · Judge0 adapter, unavailable-service handling, scoring and language routing tested with mock responses. Live isolated endpoint still required.
 - 11 · Student case redaction and instructor ownership policy checks. Submission reports restricted to owner or administrator.
 - 12 · Compared public expected vs actual output, accepted panel, timing and scores using browser fixtures.
+- 13 · Expandable feedback, code quality and hints. Checked escaped feedback markup. AI service not called.

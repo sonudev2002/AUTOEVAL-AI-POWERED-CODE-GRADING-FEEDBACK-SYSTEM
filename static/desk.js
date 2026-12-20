@@ -170,4 +170,9 @@ function controlsForJudge(ctx){
  }
  run.onclick=()=>evaluate(false);submit.onclick=()=>evaluate(true)
 }
-function review(row,q){return ''}
+function review(row,q){return feedbackPanel(row,q)}
+function feedbackPanel(row,q){
+ const summary=typeof row.feedback==='string'?row.feedback:JSON.stringify(row.feedback||'Feedback pending');
+ const parts=[['Correctness',row.passed+' of '+row.total+' test cases passed.'],['Review and suggestions',summary],['Code quality',row.complexity?'Cyclomatic complexity: '+row.complexity+'. This measures branching, not running time.':'Static analysis unavailable.'],['Next hint',q.hint||'Trace one public example before changing your solution.']];
+ return parts.map(([k,v],i)=>'<details '+(i===1?'open':'')+'><summary>'+k+'</summary><div class="prose">'+esc(v)+'</div></details>').join('')
+}
