@@ -90,3 +90,8 @@ with sync_playwright() as p:
  if phase>=13:
   assert 'Correct <sample>' in page.inner_text('#log') and not page.locator('sample').count()
   assert page.locator('#log details').count()==4
+ if phase>=14:
+  visit('history','#filter')
+  page.click('[data-view]');assert 'print(42)' in page.inner_text('#v19')
+  page.fill('#filter','missing');assert not page.locator('[data-view]').count()
+  page.fill('#filter','python');assert page.locator('[data-view]').count()

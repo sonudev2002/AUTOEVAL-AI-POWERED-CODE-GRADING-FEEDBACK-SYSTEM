@@ -176,3 +176,40 @@ function feedbackPanel(row,q){
  const parts=[['Correctness',row.passed+' of '+row.total+' test cases passed.'],['Review and suggestions',summary],['Code quality',row.complexity?'Cyclomatic complexity: '+row.complexity+'. This measures branching, not running time.':'Static analysis unavailable.'],['Next hint',q.hint||'Trace one public example before changing your solution.']];
  return parts.map(([k,v],i)=>'<details '+(i===1?'open':'')+'><summary>'+k+'</summary><div class="prose">'+esc(v)+'</div></details>').join('')
 }
+views.history=()=>{
+ main.innerHTML='<h1>Submissions</h1><div class="card row"><input id="filter" type="search" placeholder="Search title or language" aria-label="Search submissions"><input type="date" aria-label="Submission date" id="date"><select id="verdict" aria-label="Result"><option value="">All results</option><option>Accepted</option><option>Retry</option></select><button id="compare">Compare two</button></div><div id="attempts" class="stack"></div><div id="comparison"></div>';
+ function refresh(){
+ const term=$('#filter').value.toLowerCase(),date=$('#date').value,v=$('#verdict').value;
+ $('#attempts').innerHTML=S.filter(s=>[(getQ(s.id)?.title||''),s.lang].join(' ').toLowerCase().includes(term)&&s.stamp.startsWith(date)&&(!v||(v==='Accepted')===passed(s))).map(s=>{
+ const q=getQ(s.id);
+ return '<article class="card stack"><div class="spread"><div class="row"><input type="checkbox" value="'+s.sid+'" aria-label="Compare attempt '+s.sid+'">'+(q?link(q):'Archived')+'</div><b class="tag">'+(passed(s)?'Accepted':s.total?'Retry':'Pending')+'</b></div><small>'+esc(s.stamp)+' · '+esc(s.lang)+' · '+s.passed+' / '+s.total+' passed</small><div class="row"><a href="/code_submission_report?submission_id='+s.sid+'">View report</a><button data-view="'+s.sid+'">View code</button></div><div id="v'+s.sid+'" hidden></div></article>'
+ }).join('')||'<section class="card">No submissions match these filters.</section>'
+ }
+ async function read(sid){
+  let local=cache.get('attempt.'+sid,null);
+  if(local!==null)return local;
+  const res=await fetch('/workspace/source/'+sid);
+  if(!res.ok)throw Error('Source unavailable for this submission.');
+  return (await res.json()).code
+ }
+ for(const e of main.querySelectorAll('input,select'))e.oninput=refresh;
+ $('#attempts').onclick=async e=>{
+  const id=e.target.dataset.view;if(!id)return;
+  const s=S.find(a=>a.sid==id),box=$('#v'+id);
+  if(!box.hidden){box.hidden=true;return}
+  try{
+   const code=await read(id),lang=s.lang==='python'?'python3':s.lang;
+   box.hidden=false;box.innerHTML='<pre>'+esc(code)+'</pre><div class="row"><button>Restore in editor</button><a download="submission-'+s.sid+'.'+({cpp:'cpp',c:'c',java:'java',python3:'py'}[lang]||'txt')+'" href="data:text/plain;charset=utf-8,'+encodeURIComponent(code)+'">Download</a></div>';
+   box.querySelector('button').onclick=()=>{if(confirm('Replace your current draft with this version?')){if(!cache.set('draft.'+s.id+'.'+lang,code))return toast('Local storage is unavailable');cache.set('language',lang);location.hash='solve/'+s.id}}
+  }catch(e){toast(e.message)}
+ };
+ $('#compare').onclick=async()=>{
+  let ids=[...main.querySelectorAll('input:checked')].map(x=>x.value);
+  if(ids.length!==2)return toast('Select two submissions to compare.');
+  try{
+   const lines=(await Promise.all(ids.map(read))).map(code=>code.split('\n'));
+   $('#comparison').innerHTML='<div class="grid">'+lines.map((side,i)=>'<div class="card"><h3>Attempt '+ids[i]+'</h3><pre>'+side.map((l,j)=>l===lines[1-i][j]?esc(l):'<mark>'+esc(l||' ')+'</mark>').join('\n')+'</pre></div>').join('')+'</div>';
+   $('#comparison').scrollIntoView()
+  }catch(e){toast(e.message)}
+ };refresh()
+};

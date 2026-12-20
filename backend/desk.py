@@ -43,6 +43,7 @@ def dashboard(user):
                            problems=problems,history=history,messages=messages,ranking=ranking))
 
 def install(app):
+    app.add_url_rule("/workspace/source/<int:sid>",view_func=own_source)
     @app.before_request
     def modern_view():
         user=session.get("user") or {}
@@ -57,3 +58,31 @@ def install(app):
 def can_manage(user,owner):
     return bool(user.get("user_id")) and (user.get("role")=="admin" or
         (user.get("role")=="instructor" and owner==user.get("user_id")))
+
+def own_source(sid):
+    from flask import jsonify
+    uid=session.get("user",{}).get("user_id")
+    if not uid:
+        abort(401)
+    with cursor() as cur:
+        cur.execute("SELECT code_path FROM code_submission WHERE submission_id=%s AND user_id=%s",(sid,uid))
+        row=cur.fetchone()
+    if not row:
+        abort(404)
+    return jsonify(code=load_source(row["code_path"]))
+
+def load_source(path):
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    import requests
+    u=urlsplit(path)
+    if u.scheme=="https" and u.hostname=="res.cloudinary.com" and "/raw/upload/" in u.path:
+        r=requests.get(path,allow_redirects=False,timeout=6)
+        if r.status_code==200:
+            return r.text[:65536]
+    elif not u.scheme:
+        folder=(Path(current_app.root_path)/"submitted_codes").resolve()
+        file=(folder/Path(path).name).resolve()
+        if file.parent==folder and file.is_file():
+            return file.read_text(encoding="utf8")[:65536]
+    abort(404)
