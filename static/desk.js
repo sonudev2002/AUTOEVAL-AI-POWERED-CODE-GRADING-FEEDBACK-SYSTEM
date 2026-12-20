@@ -46,3 +46,23 @@ views.home=()=>{
 };
 const baseSettings=views.settings;views.settings=()=>{baseSettings();main.insertAdjacentHTML('beforeend','<label>Daily submission goal <input id="goal" type="number" min="1" max="100" value="'+Number(cache.get('goal',3))+'"></label>');$('#goal').onchange=e=>{if(e.target.checkValidity()&&e.target.value)cache.set('goal',+e.target.value)}};
 views.ranking=()=>main.innerHTML='<h1>Leaderboard</h1><section class="card stack">'+(D.ranking.map((r,i)=>'<div class="spread"><b>'+(i+1)+' · '+esc(r.name)+'</b>'+r.solved+' solved</div>').join('')||'No accepted submissions yet.')+'</section>';
+let saved=new Set(cache.get('saved',[]));
+function badge(q){return '<span class="tag" data-level="'+esc(q.level)+'">'+esc(q.level)+'</span>'}
+function options(list){return list.map(v=>'<option>'+esc(v)+'</option>').join('')}
+function bank(t){
+ main.innerHTML='<div class="spread"><h1>'+menu[pageId()]+'</h1><button id="random" class="primary">Shuffle a problem ↗</button></div>'+
+ '<section class="card stack"><div class="row"><input type="search" id="query" aria-label="Search problems" placeholder="Search title or ID"><select id="topic" aria-label="Topic"><option value="">All topics</option>'+options(topics)+'</select><select id="level" aria-label="Difficulty"><option value="">Difficulty</option>'+options([...new Set(Q.map(q=>q.level))])+'</select><select id="status" aria-label="Status"><option value="">Status</option>'+options(['Solved','Attempted','Unsolved','Bookmarked'])+'</select><select id="marks" aria-label="Marks"><option value="">Marks</option>'+options([...new Set(Q.map(q=>q.marks))])+'</select><button id="clear" class="quiet">Reset</button></div><small id="count"></small><div class="table"><table><thead><tr><th>Status</th><th>ID</th><th>Problem</th><th>Topic</th><th>Difficulty</th><th>Marks</th><th>Due</th><th>Save</th></tr></thead><tbody></tbody></table></div></section>';
+ $('#topic').value=t||'';
+ let list=[];
+ function refresh(){
+  const term=$('#query').value.trim().toLowerCase(),s=$('#status').value;
+  list=Q.filter(q=>(pageId()!=='saved'||saved.has(q.id))&&(!s||(s==='Solved'?solved.has(q.id):s==='Attempted'?attempted.has(q.id)&&!solved.has(q.id):s==='Unsolved'?!solved.has(q.id):saved.has(q.id)))&&[q.title,q.id].join(' ').toLowerCase().includes(term)&&['topic','level','marks'].every(k=>!$('#'+k).value||$('#'+k).value==q[k]));
+  $('#random').disabled=!list.length;$('#count').textContent=list.length?list.length+' of '+Q.length+' problems':'No matching problems. Try different filters or bookmark a problem.';
+  $('tbody').innerHTML=list.map(q=>'<tr><td>'+(solved.has(q.id)?'<b class="ok">Solved</b>':attempted.has(q.id)?'Attempted':'Open')+'</td><td>'+q.id+'</td><td>'+link(q)+'</td><td>'+topic(q.topic)+'</td><td>'+badge(q)+'</td><td>'+q.marks+'</td><td>'+esc(q.due.slice(0,10))+'</td><td><button class="quiet" data-save="'+q.id+'" aria-label="Bookmark '+title(q)+'" aria-pressed="'+saved.has(q.id)+'">'+(saved.has(q.id)?'★':'☆')+'</button></td></tr>').join('')
+ }
+ $('tbody').onclick=e=>{let id=+e.target.dataset.save;if(id){if(saved.has(id))saved.delete(id);else saved.add(id);if(!cache.set('saved',[...saved]))toast('Bookmarks unavailable in this browser');refresh()}};
+ main.querySelectorAll('input,select').forEach(x=>x.oninput=refresh);
+ $('#random').onclick=()=>location.hash='solve/'+list[Math.floor(Math.random()*list.length)].id;
+ $('#clear').onclick=()=>bank('');refresh()
+}
+views.problems=views.saved=views.assignments=bank;

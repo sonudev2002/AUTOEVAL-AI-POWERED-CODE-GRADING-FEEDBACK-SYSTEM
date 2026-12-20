@@ -7,3 +7,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 2 · Registration validation, email preference and OTP paste checked in Chromium.
 - 3 · Navigation, sidebar collapse and Ctrl K search tested.
 - 4 · Student dashboard cards, next question, 105-day heatmap and existing schema queries.
+- 5 · Problem search, filter reset, bookmark persistence and random picker.

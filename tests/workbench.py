@@ -47,3 +47,9 @@ with sync_playwright() as p:
  if phase>=4:
   assert page.locator('.stats section').count()==4 and page.locator('.heat i').count()==105
   assert page.locator('.hero a').get_attribute('href')=='#solve/7'
+ def visit(key,selector):
+  page.evaluate("key=>location.hash=key",key);page.wait_for_selector(selector)
+ if phase>=5:
+  visit('problems','#query');page.fill('#query','missing');assert not page.locator('tbody tr').count()
+  page.click('#clear');page.click('[data-save]');page.reload()
+  assert page.locator('[data-save]').get_attribute('aria-pressed')=='true'
