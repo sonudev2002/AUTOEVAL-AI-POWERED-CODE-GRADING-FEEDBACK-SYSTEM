@@ -34,6 +34,7 @@
           <input id="login-password" name="password" type="password" autocomplete="current-password" required>
           <button class="text-action" type="button" id="toggle-password" aria-controls="login-password" aria-label="Show password">Show</button>
         </div>
+        <label><input type="checkbox" id="remember-email"> Remember my email</label>
         <button class="text-action recover" type="button" onclick="showTab('forget-password')">Forgot password?</button>
         <button class="primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
         <p class="switch">New to AutoEval? <button class="text-action" type="button" onclick="showTab('signup')">Create an account</button></p>
@@ -78,7 +79,6 @@
               <select id="register-role" name="role">
                 <option value="student">Student</option>
                 <option value="instructor">Instructor</option>
-                <option value="admin">Admin</option>
               </select>
             </div>
           </div>
@@ -472,5 +472,6 @@
     <!-- include footer inside body (moved here so it renders correctly) -->
      
     {% include 'partials/footer.html' %}
+    <script src="/static/account.js"></script>
   </body>
 </html>

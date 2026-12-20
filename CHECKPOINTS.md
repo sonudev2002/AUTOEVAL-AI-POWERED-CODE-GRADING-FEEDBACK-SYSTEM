@@ -4,3 +4,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 
 - 0 · 98 existing Flask route declarations and 25 schema tables inventoried. Live login differs from main.
 - 1 · Shared theme and focus styles. Chromium computed primary color checked.
+- 2 · Registration validation, email preference and OTP paste checked in Chromium.
