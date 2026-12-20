@@ -264,3 +264,6 @@ function adminTools(){
  const h=D.health;
  $('#adminTools').innerHTML='<section class="card stack"><h2>Service checks</h2><div class="grid">'+[['Database','Query successful'],['Isolated grader',h.runner?'Configured · not probed':'Setup required'],['Email delivery',h.email?'Configured · not probed':'Check credentials'],['Backup status','Verify in TiDB Cloud']].map(([k,v])=>'<div><b>'+k+'</b><p class="sub">'+v+'</p></div>').join('')+'</div><div class="row"><a class="btn" href="/admin_dashboard?classic=1#tab-users">User management</a><a class="btn" href="/admin_dashboard?classic=1#issues-table">'+Number(h.issues)+' open issues</a><a class="btn" href="/create_notification">Announcements</a><a class="btn" href="https://dashboard.render.com/" target="_blank" rel="noopener">Render logs ↗</a></div></section>'
 }
+const bottom=document.createElement('div');bottom.className='bottom';
+bottom.innerHTML=Object.entries(menu).filter(([k])=>['home','problems','topics','history','settings'].includes(k)).map(([k,v])=>'<a href="#'+k+'">'+icon(k)+esc(v)+'</a>').join('');body.append(bottom);
+$('#sidebar').addEventListener('click',e=>{if(e.target.closest('a'))body.classList.remove('drawer')});

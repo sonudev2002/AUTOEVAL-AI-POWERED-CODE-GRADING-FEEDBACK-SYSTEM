@@ -116,3 +116,12 @@ with sync_playwright() as p:
   assert '2 open issues' in page.inner_text('#adminTools')
   assert 'Setup required' in page.inner_text('#adminTools')
   assert not errors,errors
+ if phase>=18:
+  for width in (360,816,1280):
+   page.set_viewport_size({'width':width,'height':820})
+   data['user']['role']='student';load()
+   for key,sel in [('home','.hero'),('problems','#query'),('topics','.grid progress'),('solve/7','#coding')]:
+    visit(key,sel)
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,key,page.evaluate('document.documentElement.scrollWidth'))
+    if os.getenv('AE_SHOTS') and width in (360,1280):page.screenshot(path='/tmp/'+key.split('/')[0]+str(width)+'.png')
+  assert not errors,errors
