@@ -53,3 +53,6 @@ with sync_playwright() as p:
   visit('problems','#query');page.fill('#query','missing');assert not page.locator('tbody tr').count()
   page.click('#clear');page.click('[data-save]');page.reload()
   assert page.locator('[data-save]').get_attribute('aria-pressed')=='true'
+ if phase>=6:
+  visit('topics','.grid progress');assert page.locator('.grid progress').get_attribute('max')=='1'
+  page.click('.grid a.spread');page.wait_for_selector('#topic');assert page.input_value('#topic')=='Arrays'

@@ -66,3 +66,9 @@ function bank(t){
  $('#clear').onclick=()=>bank('');refresh()
 }
 views.problems=views.saved=views.assignments=bank;
+views.topics=()=>{
+ main.innerHTML='<h1>Repositories</h1><div class="grid">'+topics.map(t=>{
+ const list=Q.filter(q=>q.topic===t),next=list.find(q=>!solved.has(q.id))||list[0];
+ return '<section class="card stack"><div class="row">'+icon('topics')+'<small>'+list.length+' problems</small></div><div>'+progress(t)+'</div><div class="row">'+[...new Set(list.map(q=>q.level))].map(l=>badge({level:l})).join('')+'</div><a class="btn" href="#solve/'+next.id+'">Continue →</a></section>'
+ }).join('')+'</div>'+(topics.length?'':'<p>No repositories with published problems yet.</p>')
+};
