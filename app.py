@@ -136,6 +136,8 @@ app.wsgi_app = SharedDataMiddleware(
 
 # Enable CORS for frontend-backend communication
 CORS(app)
+from backend.desk import install as install_workspace
+install_workspace(app)
 
 # Ensure uploads directory exists
 app.config["UPLOAD_FOLDER"] = "uploads"

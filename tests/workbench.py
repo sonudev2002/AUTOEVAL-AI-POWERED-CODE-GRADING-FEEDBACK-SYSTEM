@@ -44,3 +44,6 @@ with sync_playwright() as p:
   page.keyboard.press('Escape');page.click('#collapse');assert page.locator('body.compact').count()
   page.click('#collapse')
   assert not errors,errors
+ if phase>=4:
+  assert page.locator('.stats section').count()==4 and page.locator('.heat i').count()==105
+  assert page.locator('.hero a').get_attribute('href')=='#solve/7'

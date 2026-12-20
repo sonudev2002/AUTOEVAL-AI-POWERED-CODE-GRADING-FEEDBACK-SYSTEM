@@ -29,3 +29,20 @@ views.notifications=()=>{main.innerHTML='<h1>Notifications</h1>'+D.messages.map(
 function draw(){cleanup();cleanup=()=>{};const k=pageId();body.classList.remove('drawer','focus');$('#nav').innerHTML=Object.entries(menu).map(([id,v])=>'<a title="'+v+'" href="#'+id+'" '+(id===k?'class="active" aria-current="page"':'')+'>'+icon(id)+'<span>'+v+'</span></a>').join('');
  $('#crumb').textContent=menu[k]||'Code editor';main.innerHTML='';(views[k]||views.home||views.settings)(decodeURIComponent(location.hash.split('/')[1]||''));window.scrollTo(0,0)}
 addEventListener('hashchange',draw);addEventListener('DOMContentLoaded',draw);
+const passed=s=>s.total>0&&s.passed===s.total, solved=new Set(S.filter(passed).map(s=>s.id)), attempted=new Set(S.map(s=>s.id)), topics=[...new Set(Q.map(q=>q.topic))];
+const pct=(x,y)=>y?Math.round(x*100/y)+'%':'—', day=d=>d.toISOString().slice(0,10), daysAgo=i=>day(new Date(Date.now()-86400000*i)), counts={};
+S.forEach(s=>{const date=s.stamp.slice(0,10);counts[date]=(counts[date]||0)+1});
+function streak(){let n=0,start=counts[daysAgo(0)]?0:1;while(counts[daysAgo(start+n)])n++;return n}
+const title=q=>esc(q.title.replace(/^AYB100-\d+ \| /,'')),topic=t=>esc(t.replace(/^AYB100 - \d+ - /,'')),getQ=id=>Q.find(q=>q.id==id), link=q=>'<a href="#solve/'+q.id+'">'+title(q)+'</a>';
+const activity=()=>'<div class="heat" aria-label="Last 105 days">'+Array.from({length:105},(_,i)=>{let d=daysAgo(104-i),n=counts[d]||0;return '<i title="'+d+' · '+n+' submissions" data-count="'+Math.min(n,3)+'"></i>'}).join('')+'</div>';
+function stats(){return '<div class="stats">'+[['Problems solved',solved.size+' / '+Q.length,'problems'],['Acceptance',pct(S.filter(passed).length,S.length),'analytics'],['Day streak',streak(),'ranking'],['Submissions',S.length,'history']].map(([l,n,k])=>'<section class="card"><div class="spread"><small>'+l+'</small>'+icon(k)+'</div><h1>'+n+'</h1></section>').join('')+'</div>'}
+function progress(t){let list=Q.filter(q=>q.topic===t),n=list.filter(q=>solved.has(q.id)).length;return '<a class="spread" href="#problems/'+encodeURIComponent(t)+'"><b>'+topic(t)+'</b><small>'+n+' / '+list.length+'</small></a><progress value="'+n+'" max="'+list.length+'"></progress>'}
+function recent(){return S.slice(0,5).map(s=>'<div class="spread">'+(getQ(s.id)?link(getQ(s.id)):'Archived')+'<small>'+esc(s.lang)+' · '+(passed(s)?'Accepted':'Attempted')+'</small></div>').join('')||'<p class="sub">Your first submission will appear here.</p>'}
+views.home=()=>{
+ let q=getQ(cache.get('last'))||Q.find(q=>!solved.has(q.id))||Q[0],goal=cache.get('goal',3);
+ main.innerHTML='<div class="spread"><h1>Welcome, '+esc(U.name.split(' ')[0])+'</h1><a href="#settings" class="tag">Daily goal · '+(counts[daysAgo(0)]||0)+' / '+goal+'</a></div>'+stats()+
+ '<section class="hero stack"><small>'+(cache.get('last')?'CONTINUE LEARNING':'START PRACTICING')+'</small>'+(q?'<h1>'+title(q)+'</h1><div>'+topic(q.topic)+' &nbsp; / &nbsp; '+esc(q.level)+'</div><div><a class="btn" href="#solve/'+q.id+'">Open problem →</a></div>':'<h2>No published problems yet</h2>')+'</section>'+
+ '<div class="split"><section class="card stack"><div class="spread"><h2>Topic progress</h2><a href="#topics">All topics →</a></div>'+topics.slice(0,4).map(t=>'<div>'+progress(t)+'</div>').join('')+'</section><div class="stack"><section class="card stack"><h2>Activity <small>Last 15 weeks</small></h2>'+activity()+'</section><section class="card stack"><div class="spread"><h2>Recent submissions</h2><a href="#history">View all</a></div>'+recent()+'</section></div></div>'
+};
+const baseSettings=views.settings;views.settings=()=>{baseSettings();main.insertAdjacentHTML('beforeend','<label>Daily submission goal <input id="goal" type="number" min="1" max="100" value="'+Number(cache.get('goal',3))+'"></label>');$('#goal').onchange=e=>{if(e.target.checkValidity()&&e.target.value)cache.set('goal',+e.target.value)}};
+views.ranking=()=>main.innerHTML='<h1>Leaderboard</h1><section class="card stack">'+(D.ranking.map((r,i)=>'<div class="spread"><b>'+(i+1)+' · '+esc(r.name)+'</b>'+r.solved+' solved</div>').join('')||'No accepted submissions yet.')+'</section>';
