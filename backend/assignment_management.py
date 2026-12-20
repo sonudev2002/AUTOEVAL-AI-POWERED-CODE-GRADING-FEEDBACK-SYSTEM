@@ -402,9 +402,10 @@ def get_assignment_details(assignment_id):
 
         # Get examples
         cursor.execute(
-            "SELECT description FROM example WHERE assignment_id = %s", (assignment_id,)
+            "SELECT description,example_input,example_output FROM example WHERE assignment_id = %s", (assignment_id,)
         )
-        examples = [r[0] for r in cursor.fetchall()]
+        sample_rows=cursor.fetchall()
+        examples = [r[0] for r in sample_rows]
 
         # Get test cases
         cursor.execute(
@@ -421,6 +422,7 @@ def get_assignment_details(assignment_id):
             "due_date": row[4].strftime("%Y-%m-%d") if row[4] else "",
             "repository_id": row[5],
             "examples": examples,
+            "sample_pairs":[list(r[1:]) for r in sample_rows],
             "test_cases": test_cases,
             "instructor_id": row[6],
         }

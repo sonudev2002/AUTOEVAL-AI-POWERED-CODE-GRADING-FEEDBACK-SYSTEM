@@ -223,3 +223,40 @@ views.analytics=()=>{
  main.innerHTML='<h1>Learning analytics</h1>'+stats()+'<div class="grid"><section class="card stack"><h2>Activity · best streak '+best+' days</h2>'+activity()+'<p>'+(next?'Try next · '+link(next):'No remaining problems.')+'</p></section>'+
  bars('Last seven days',new Map(Array.from({length:7},(_,i)=>[daysAgo(6-i),counts[daysAgo(6-i)]||0])))+bars('By language',freq(s=>s.lang))+bars('By difficulty',freq(s=>getQ(s.id)?.level||'Archived'))+bars('By month',freq(s=>s.stamp.slice(0,7)))+bars('Outcomes',freq(s=>passed(s)?'Accepted':!s.total?'Pending':s.passed?'Partial':'No tests passed'))+'</div><section class="card stack"><h2>Topics · lowest completion first</h2>'+weak.map(a=>'<div>'+progress(a[0].topic)+'</div>').join('')+'</section><a href="/performance_history/'+U.id+'">Full performance report →</a>'
 };
+function staff(){
+ const work=D.work;
+ main.innerHTML='<div class="spread"><h1>'+menu.home+'</h1><a class="btn primary" href="/create-assignment">Manage assignments</a></div><div class="grid">'+[['Registered students',D.students],['Assignments',work.length],['Attempts',work.reduce((s,x)=>s+x.attempts,0)]].map(([k,v])=>'<div class="card"><small>'+k+'</small><h1>'+v+'</h1></div>').join('')+'</div><div id="adminTools"></div><section class="card stack"><div class="spread"><h2>Assignment performance</h2><button id="export">Export results</button></div><div class="table"><table><thead><tr><th>Assignment</th><th>Due</th><th>Students</th><th>Mean score</th><th>Peak similarity</th><th>Actions</th></tr></thead><tbody>'+work.map(x=>'<tr><td><a href="/code_editor/'+x.id+'">'+esc(x.title)+'</a></td><td>'+esc(x.due.slice(0,10))+'</td><td>'+x.participants+'</td><td>'+esc(x.mean_score??'—')+'</td><td>'+esc(x.similarity??'—')+'</td><td><button data-clone="'+x.id+'">Duplicate</button></td></tr>').join('')+'</tbody></table></div></section><section class="card stack" id="importer"><h2>Batch authoring</h2><p>Upload JSON or CSV with the fields below. Each example and private test is an input/output pair. Use a different input for each. Dates end at 23:59:59 server time.</p><small>'+D.repos.map(r=>r.id+' · '+esc(r.title)).join(' / ')+'</small><input id="upload" type="file" accept=".json,.csv" aria-label="Import assignments"><textarea id="draft" rows="9" aria-label="Assignment draft"></textarea><div class="row"><button id="preview">Preview</button><button disabled id="publish" class="primary">Publish batch</button><small id="draftState"></small></div><div id="proof" class="stack"></div></section>';
+ const ta=$('#draft'),proof=$('#proof'),publish=$('#publish');
+ let pending=null;
+ ta.placeholder=JSON.stringify([{title:'Sum of two numbers',description:'Read two integers. Print their sum.',hint:'Add both values.',difficulty:1,due_date:'2030-12-31',repository_id:D.repos[0]?.id||1,examples:[['2 3','5']],tests:[['1 0','1']]}],null,2);
+ ta.value=cache.get('author','');
+ ta.oninput=()=>{pending=null;publish.disabled=true;proof.innerHTML='';$('#draftState').textContent=cache.set('author',ta.value)?'Draft saved in this browser':'Storage unavailable'};
+ $('#upload').onchange=async e=>{const f=e.target.files[0];if(f){ta.value=await f.text();ta.oninput()}};
+ $('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(work,null,2)],{type:'application/json'}));a.download='assignment-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ async function batch(data){
+  const r=await fetch('/workspace/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j=await r.json();if(!r.ok)throw Error(j.error||'Unable to import.');return j
+ }
+ $('#preview').onclick=async()=>{
+  const val=ta.value.trim();
+  try{let res=await batch(val.startsWith('[')?{rows:JSON.parse(val)}:{csv:val});if(ta.value.trim()!==val)return;pending=res.rows;
+   proof.innerHTML=pending.map(x=>'<article><h3>'+esc(x.title)+'</h3><p>'+esc(x.description)+'</p><small>'+x.examples.length+' examples · '+x.tests.length+' private tests · due '+esc(x.due_date)+'</small></article>').join('');publish.disabled=false
+  }catch(e){proof.textContent=e.message}
+ };
+ publish.onclick=async()=>{if(!pending||!confirm('Publish '+pending.length+' assignments to students?'))return;publish.disabled=true;
+ try{await batch({rows:pending,publish:true});cache.set('author','');location.reload()}catch(e){toast(e.message);publish.disabled=false}};
+ main.querySelectorAll('[data-clone]').forEach(b=>b.onclick=async()=>{
+  if(ta.value&&!confirm('Replace the current local draft?'))return;
+  const x=work.find(x=>x.id==b.dataset.clone);
+  const r=await fetch('/api/assignment/'+x.id);if(!r.ok)return toast('Unable to load assignment.');
+  const src=await r.json();
+  ta.value=JSON.stringify([{title:x.title+' (copy)',description:x.description,hint:x.hint,difficulty:x.difficulty_level,repository_id:x.repository_id,due_date:x.due.slice(0,10),examples:src.sample_pairs||[],tests:(src.test_cases||[]).map(t=>[t.input,t.expected])}],null,2);
+  ta.oninput();ta.focus()
+ });
+ if(U.role==='admin')adminTools()
+}
+if(U.role!=='student'){
+ for(const k of Object.keys(menu))delete menu[k];
+ Object.assign(menu,{home:U.role==='admin'?'Administration':'Instructor studio',settings:'Settings'});
+ views.home=staff;$('#bell').hidden=true
+}

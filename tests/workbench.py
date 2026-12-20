@@ -99,3 +99,14 @@ with sync_playwright() as p:
   visit('analytics','.grid .heat')
   assert '100%' in page.inner_text('.stats') and 'python3' in page.inner_text('.grid')
   assert not errors,errors
+ if phase>=16:
+  from backend.desk import validate_batch
+  data.update(work=[],repos=[dict(id=1,title='Arrays')],students=2,health={})
+  data['user']['role']='instructor';load()
+  import json
+  rows=json.loads(page.get_attribute('#draft','placeholder'));assert validate_batch(rows)
+  try:validate_batch(rows+rows)
+  except ValueError:pass
+  else:raise AssertionError('duplicate accepted')
+  page.fill('#draft','draft');page.reload();assert page.input_value('#draft')=='draft'
+  assert page.is_disabled('#publish')
