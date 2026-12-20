@@ -72,3 +72,6 @@ with sync_playwright() as p:
   page.select_option('#lang','python3');assert page.input_value('#fallback')=='print(42)'
   page.reload();assert page.input_value('#fallback')=='print(42)'
   assert not errors,errors
+ if phase>=10:
+  from judge_checks import run_checks
+  run_checks()

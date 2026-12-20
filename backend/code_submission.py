@@ -195,7 +195,7 @@ logger = logging.getLogger("code_submission")
 # ============================================================
 
 
-def submit_code(assignment_id, student_id, source_code, language="python3") -> dict:
+def submit_code(assignment_id, student_id, source_code, language="python3", verified=None) -> dict:
     """
     Main endpoint for handling student code submissions.
     Steps:
@@ -214,7 +214,8 @@ def submit_code(assignment_id, student_id, source_code, language="python3") -> d
     # ---------------- STEP 1: Syntax Check ---------------- #
     try:
         evaluator = CodeQualityEvaluator(source_code, language)
-        evaluator.check_syntax()
+        if verified is None:
+            evaluator.check_syntax()
 
         if evaluator.metrics.get("syntax_error"):
             error_msg = evaluator.metrics["syntax_error"]
@@ -248,7 +249,7 @@ def submit_code(assignment_id, student_id, source_code, language="python3") -> d
             assignment_id=assignment_id,
             student_id=student_id,
             code=source_code,
-            language=language,
+            language=language, verified=verified,
         )
 
     except Exception as e:
@@ -314,13 +315,13 @@ def submit_code(assignment_id, student_id, source_code, language="python3") -> d
 
             # Determine correct ENUM value
             if not due_row or not due_row[0]:
-                status_value = "Pending Submission"
+                status_value = "pending submission"
             else:
                 due_date = due_row[0]
                 if datetime.now() > due_date:
-                    status_value = "Submitted Late"
+                    status_value = "late"
                 else:
-                    status_value = "Submitted On Time"
+                    status_value = "graded"
 
             # ✅ Ensure value matches ENUM exactly
             cur.execute(

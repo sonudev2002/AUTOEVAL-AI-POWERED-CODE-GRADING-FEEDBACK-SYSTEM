@@ -362,7 +362,7 @@ class EvaluationPipeline:
 
     # --------------------- Full Evaluation Process ---------------------
     def evaluate(
-        self, assignment_id: int, student_id: int, code: str, language: str = "python"
+        self, assignment_id: int, student_id: int, code: str, language: str = "python", verified=None
     ):
         """Main entry point for full code evaluation workflow.
 
@@ -387,7 +387,14 @@ class EvaluationPipeline:
         # =======================================================
         # STEP 1: Evaluate code quality + syntax check
         # =======================================================
-        quality_metrics = evaluate_quality(code, language)
+        if verified is None:
+            quality_metrics = evaluate_quality(code, language)
+        else:
+            from backend.code_evaluation import CodeQualityEvaluator
+            evaluator=CodeQualityEvaluator(code,language)
+            evaluator.calculate_length()
+            evaluator.calculate_cyclomatic_complexity()
+            quality_metrics=evaluator.metrics
         syntax_err = bool(quality_metrics.get("syntax_error"))
 
         # ---------------- Syntax Error: Short-circuit early ----------------
@@ -484,12 +491,14 @@ class EvaluationPipeline:
         # =======================================================
         # STEP 3: Run plagiarism detection
         # =======================================================
+        if not submission_id:
+            raise RuntimeError("Submission storage failed")
         plagiarism = self.run_plagiarism_check(code, submission_id=submission_id)
 
         # =======================================================
         # STEP 4: Execute testcases (simulated on Render)
         # =======================================================
-        test_res = self.run_testcases(assignment_id, submission_id, code, language)
+        test_res = verified[0] if verified else self.run_testcases(assignment_id, submission_id, code, language)
 
         # =======================================================
         # STEP 5: Compute final grade and score
@@ -500,7 +509,8 @@ class EvaluationPipeline:
         # STEP 6: Generate AI feedback
         # =======================================================
         feedback = generate_feedback(
-            code, {"tests": test_res}, quality_metrics, plagiarism
+            code, {"tests": test_res, "status":"success" if test_res["passed"]==test_res["total"] else "failed",
+                   "error":test_res.get("state"),"time":test_res["avg_time"]}, quality_metrics, plagiarism
         )
 
         # =======================================================
@@ -510,6 +520,9 @@ class EvaluationPipeline:
             conn = get_connection()
             cur = conn.cursor()
 
+            if verified:
+                cur.executemany("INSERT INTO test_case_result (submission_id,testcase_id,output,passed,execution_time) VALUES (%s,%s,%s,%s,%s)",
+                    [(submission_id,*row) for row in verified[1]])
             cur.execute(
                 """
                 UPDATE code_evaluation
@@ -542,7 +555,8 @@ class EvaluationPipeline:
             conn.close()
 
         except Exception as e:
-            logger.exception("❌ Failed to update final evaluation: %s", e)
+            logger.exception("Failed to save evaluation")
+            raise
 
         # =======================================================
         # STEP 8: Post-Evaluation Housekeeping (feedback, status, analytics)
@@ -587,13 +601,13 @@ class EvaluationPipeline:
                 due_row = cur_post.fetchone()
 
                 if not due_row or not due_row[0]:
-                    status_value = "Pending Submission"
+                    status_value = "pending submission"
                 else:
                     due_date = due_row[0]
                     if datetime.now() > due_date:
-                        status_value = "Submitted Late"
+                        status_value = "late"
                     else:
-                        status_value = "Submitted On Time"
+                        status_value = "graded"
 
                 cur_post.execute(
                     """

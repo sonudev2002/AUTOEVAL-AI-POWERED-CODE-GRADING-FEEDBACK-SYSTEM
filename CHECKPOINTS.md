@@ -12,3 +12,4 @@ Base d2920c5fe7246e99074a56943e8a80dd00de94bd. Local validation, no production d
 - 7 · Public examples, hints and assignment tabs exercised.
 - 8 · Resizable workspace, language change, focus mode, custom input and CDN failure fallback.
 - 9 · Per-account, problem and language draft autosave. Python and Java isolation and reload recovery checked.
+- 10 · Judge0 adapter, unavailable-service handling, scoring and language routing tested with mock responses. Live isolated endpoint still required.

@@ -800,19 +800,16 @@ def open_code_editor(assignment_id):
 @app.route("/run", methods=["POST"])
 def run_code_route():
     """Execute submitted code in isolated container with sample inputs."""
+    from backend import judge
+    if not session.get("user",{}).get("user_id"):
+        abort(401)
+    data=request.get_json()
     try:
-        data = request.get_json()
-        code = data.get("code")
-        lang = data.get("lang", "python3")
-        inputs = data.get("inputs", [])
-
-        runner = CodeRunner(language=lang)
-        runner.start_container(code)
-        results = runner.run_multiple_inputs(inputs)
-        return jsonify(results)
-    except Exception as e:
-        app.logger.error("Run error: %s", e)
-        return jsonify({"error": str(e)}), 500
+        return jsonify(judge.run(data.get("code"), data.get("lang","python3"),data.get("inputs")))
+    except ValueError as exc:
+        return jsonify(error=str(exc)),400
+    except judge.Unavailable as exc:
+        return jsonify(error=str(exc)),503
 
 
 # ============================================================
@@ -826,7 +823,7 @@ def submit_code():
     from backend.code_submission import submit_code as process_submission
 
     try:
-        data = request.get_json(force=True)
+        data = request.get_json()
         assignment_id = int(data.get("assignment_id"))
         student_id = int(session.get("user", {}).get("user_id", 0))
         source_code = data.get("source_code", "")
@@ -835,7 +832,18 @@ def submit_code():
         if not student_id:
             return jsonify({"status": "error", "message": "Unauthorized"}), 401
 
-        result = process_submission(assignment_id, student_id, source_code, language)
+        from backend import judge
+        from backend.desk import cursor
+        with cursor() as cur:
+            cur.execute("SELECT testcase_id,input_data,expected_data FROM test_cases WHERE assignment_id=%s ORDER BY testcase_id",(assignment_id,))
+            cases=cur.fetchall()
+        try:
+            verified=judge.grade(source_code,language,cases)
+        except ValueError as exc:
+            return jsonify(message=str(exc)),400
+        except judge.Unavailable as exc:
+            return jsonify(message=str(exc)),503
+        result=process_submission(assignment_id,student_id,source_code,language,verified=verified)
 
         # --- Syntax Error ---
         if result.get("stage") == "syntax_check":
@@ -846,7 +854,9 @@ def submit_code():
             report_url = url_for(
                 "code_submission_report", submission_id=result["submission_id"]
             )
-            return jsonify({"status": "success", "report_url": report_url}), 200
+            return jsonify({"status":"success","report_url":report_url,"submission_id":result["submission_id"],
+                           "tests":verified[0],"score":result["score"],"grade":result["grade"],
+                           "feedback":result.get("feedback"),"complexity":result.get("quality_metrics",{}).get("cyclomatic")}), 200
 
         # --- General Evaluation Error ---
         return (
