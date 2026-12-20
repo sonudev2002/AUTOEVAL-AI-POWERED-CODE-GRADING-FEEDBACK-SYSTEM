@@ -103,8 +103,17 @@ function mountEditor(q){
  let lang=cache.get('language','python3'),size=cache.get('font',15),ed,elapsed=0,live=false,disposed=false,custom=false;
  if(!Object.hasOwn(templates,lang))lang='python3';select.value=lang;
  const code=()=>ed?ed.getValue():ta.value,set=v=>{if(ed)ed.setValue(v);else ta.value=v;save()},language=()=>lang==='python3'?'python':lang;
- function save(){}
- function restore(){ta.value=templates[lang]}
+ const key=()=>'draft.'+q.id+'.'+lang;
+ function save(){
+   const ok=cache.set(key(),code());
+   saving.textContent=ok?'Saved locally':'Storage unavailable';
+   if(!ok)saving.setAttribute('role','alert')
+ }
+ function restore(){
+   const value=cache.get(key(),null);
+   ta.value=value??templates[lang];if(ed)ed.setValue(ta.value);
+   saving.textContent=value===null?'New draft':'Draft restored'
+ }
  restore();ta.oninput=save;
  const font=n=>{size=Math.max(11,Math.min(28,n));ta.style.fontSize=size+'px';ed?.updateOptions({fontSize:size});cache.set('font',size)};
  font(size);$('#less').onclick=()=>font(size-1);$('#more').onclick=()=>font(size+1);
