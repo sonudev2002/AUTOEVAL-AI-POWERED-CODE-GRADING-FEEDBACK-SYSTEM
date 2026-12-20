@@ -260,3 +260,7 @@ if(U.role!=='student'){
  Object.assign(menu,{home:U.role==='admin'?'Administration':'Instructor studio',settings:'Settings'});
  views.home=staff;$('#bell').hidden=true
 }
+function adminTools(){
+ const h=D.health;
+ $('#adminTools').innerHTML='<section class="card stack"><h2>Service checks</h2><div class="grid">'+[['Database','Query successful'],['Isolated grader',h.runner?'Configured · not probed':'Setup required'],['Email delivery',h.email?'Configured · not probed':'Check credentials'],['Backup status','Verify in TiDB Cloud']].map(([k,v])=>'<div><b>'+k+'</b><p class="sub">'+v+'</p></div>').join('')+'</div><div class="row"><a class="btn" href="/admin_dashboard?classic=1#tab-users">User management</a><a class="btn" href="/admin_dashboard?classic=1#issues-table">'+Number(h.issues)+' open issues</a><a class="btn" href="/create_notification">Announcements</a><a class="btn" href="https://dashboard.render.com/" target="_blank" rel="noopener">Render logs ↗</a></div></section>'
+}

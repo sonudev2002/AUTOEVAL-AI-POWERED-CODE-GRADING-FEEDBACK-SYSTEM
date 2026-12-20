@@ -110,3 +110,9 @@ with sync_playwright() as p:
   else:raise AssertionError('duplicate accepted')
   page.fill('#draft','draft');page.reload();assert page.input_value('#draft')=='draft'
   assert page.is_disabled('#publish')
+ if phase>=17:
+  data.update(health=dict(issues=2,runner=False,email=True))
+  data['user']['role']='admin';load()
+  assert '2 open issues' in page.inner_text('#adminTools')
+  assert 'Setup required' in page.inner_text('#adminTools')
+  assert not errors,errors
