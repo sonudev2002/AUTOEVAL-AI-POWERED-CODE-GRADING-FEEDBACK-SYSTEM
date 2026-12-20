@@ -82,10 +82,53 @@ function describe(q){
  $('#tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){for(const x of $('#tabs').children)x.classList.toggle('active',x===e.target);$('#detail').innerHTML=panels[e.target.textContent]}};
  $('#tabs button').click()
 }
-function editor(q){}
+function editor(q){mountEditor(q)}
 views.solve=id=>{
  const q=getQ(id),i=Q.indexOf(q);if(!q){main.textContent='Problem unavailable.';return}
  cache.set('last',q.id);
  main.innerHTML='<div class="spread"><a href="#problems">← All problems</a><div class="row">'+(i?'<a href="#solve/'+Q[i-1].id+'">← Previous</a>':'')+(i<Q.length-1?'<a href="#solve/'+Q[i+1].id+'">Next →</a>':'')+'</div></div><div id="studio"><article class="card stack" id="reading"></article><div id="divider" role="separator" tabindex="0" aria-label="Resize panels"></div><section id="coding" class="card stack"></section></div>';
  describe(q);editor(q)
 };
+const templates={python3:'# Read from standard input\n',cpp:'#include <iostream>\nusing namespace std;\nint main(){\n    \n}\n',c:'#include <stdio.h>\nint main(void){\n    return 0;\n}\n',java:'import java.util.*;\npublic class Main {\n    public static void main(String[] args){\n    }\n}\n'};
+let monacoReady;
+function loadMonaco(){
+ if(!monacoReady)monacoReady=new Promise((ok,fail)=>{
+ const src='https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs',s=document.createElement('script');s.src=src+'/loader.js';s.onerror=fail;
+ s.onload=()=>{window.require.config({paths:{vs:src}});window.require(['vs/editor/editor.main'],ok,fail)};document.head.append(s)});
+ return monacoReady
+}
+function mountEditor(q){
+ $('#coding').innerHTML='<div class="row tools"><select id="lang" aria-label="Language"><option value="python3">Python</option><option value="cpp">C++</option><option value="c">C</option><option value="java">Java</option></select><button id="less" title="Decrease font">A−</button><button id="more" title="Increase font">A+</button><button id="copy">Copy</button><button id="reset">Reset</button><button id="focus">Focus</button><button id="watch">00:00</button></div><div id="canvas"><textarea spellcheck="false" aria-label="Source code" id="fallback"></textarea><div id="monaco" hidden></div></div><div class="spread controls"><small id="saving"></small><div class="row"><button id="run">▷ Run code</button><button id="submit" class="green">Submit</button></div></div><div class="row tools"><button id="test">Test cases</button><button id="custom">Custom input</button><button id="output">Output</button><button id="evaluation">Evaluation</button></div><textarea id="stdin" hidden aria-label="Custom input" placeholder="Enter standard input"></textarea><div id="log" aria-live="polite"></div>';
+ const select=$('#lang'),ta=$('#fallback'),box=$('#monaco'),log=$('#log'),input=$('#stdin'),saving=$('#saving');
+ let lang=cache.get('language','python3'),size=cache.get('font',15),ed,elapsed=0,live=false,disposed=false,custom=false;
+ if(!Object.hasOwn(templates,lang))lang='python3';select.value=lang;
+ const code=()=>ed?ed.getValue():ta.value,set=v=>{if(ed)ed.setValue(v);else ta.value=v;save()},language=()=>lang==='python3'?'python':lang;
+ function save(){}
+ function restore(){ta.value=templates[lang]}
+ restore();ta.oninput=save;
+ const font=n=>{size=Math.max(11,Math.min(28,n));ta.style.fontSize=size+'px';ed?.updateOptions({fontSize:size});cache.set('font',size)};
+ font(size);$('#less').onclick=()=>font(size-1);$('#more').onclick=()=>font(size+1);
+ select.onchange=()=>{save();lang=select.value;cache.set('language',lang);if(ed)monaco.editor.setModelLanguage(ed.getModel(),language());restore()};
+ $('#reset').onclick=()=>{if(confirm('Replace this draft with the starter code?'))set(templates[lang])};
+ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(code());toast('Copied')}catch{toast('Select your code and use Ctrl+C')}};
+ $('#focus').onclick=e=>{e.target.textContent=body.classList.toggle('focus')?'Exit focus':'Focus';ed?.layout()};
+ const clock=$('#watch');clock.title='Start or pause timer';clock.onclick=()=>{live=!live;clock.classList.toggle('active',live)};
+ const ticks=setInterval(()=>{if(live){elapsed++;clock.textContent=[Math.floor(elapsed/60),elapsed%60].map(x=>String(x).padStart(2,'0')).join(':')}},1000);
+ const div=$('#divider'),studio=$('#studio'),resize=n=>{const w=Math.max(27,Math.min(65,n));studio.style.setProperty('--width',w+'%');cache.set('width',w)};
+ resize(cache.get('width',42));div.onpointerdown=e=>div.setPointerCapture(e.pointerId);
+ div.onpointermove=e=>{if(div.hasPointerCapture(e.pointerId))resize(100*(e.clientX-studio.getBoundingClientRect().left)/studio.clientWidth)};
+ div.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))resize(cache.get('width',42)+(e.key==='ArrowLeft'?-2:2))};
+ loadMonaco().then(()=>{if(disposed)return;box.hidden=false;
+ ed=monaco.editor.create(box,{value:ta.value,language:language(),theme:'vs-dark',fontSize:size,automaticLayout:true,minimap:{enabled:false},wordWrap:'on',scrollBeyondLastLine:false,padding:{top:14}});
+ ta.hidden=true;ed.onDidChangeModelContent(save)
+ }).catch(()=>{box.hidden=true;ta.hidden=false;toast('Using the plain text editor')});
+ $('#test').onclick=()=>{custom=false;input.hidden=true;log.innerHTML=samples(q)};
+ $('#custom').onclick=()=>{custom=true;input.hidden=false;input.focus();log.textContent='Using custom input'};
+ $('#output').onclick=()=>log.textContent='Run your code to see output.';
+ $('#evaluation').onclick=()=>log.textContent='Submit to see evaluation.';
+ $('#test').click();
+ const context={q,log,code,language:()=>lang,inputs:()=>custom?[input.value]:q.examples.map(x=>x.i),custom:()=>custom,alive:()=>!disposed};
+ bindJudge(context);
+ cleanup=()=>{disposed=true;clearInterval(ticks);const model=ed?.getModel();ed?.dispose();model?.dispose()}
+}
+function bindJudge(ctx){}

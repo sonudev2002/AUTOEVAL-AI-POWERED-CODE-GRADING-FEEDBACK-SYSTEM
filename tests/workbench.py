@@ -60,3 +60,9 @@ with sync_playwright() as p:
   visit('solve/7','#reading');page.click('#tabs button:text("Hints")');page.click('summary')
   assert page.locator('#detail').inner_text().endswith('Try prefixes.')
   page.click('#tabs button:text("Examples")');assert page.locator('#detail pre').count()==2
+ if phase>=8:
+  page.select_option('#lang','cpp');assert '#include' in page.input_value('#fallback')
+  page.click('#focus');assert page.locator('body.focus').count()
+  page.click('#focus');page.click('#custom');page.fill('#stdin','5 6')
+  page.select_option('#lang','python3')
+  assert not errors,errors
