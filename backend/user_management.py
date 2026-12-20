@@ -469,6 +469,13 @@ def user_verify() -> Response:
 
     try:
         conn = get_connection()
+        if conn is None:
+            raise ConnectionError("Database connection unavailable")
+    except Exception:
+        logger.exception("Login database connection failed")
+        return jsonify({"success": False, "message": "Login temporarily unavailable. Please try again later."}), 503
+
+    try:
         with conn.cursor(dictionary=True) as cursor:
             cursor.execute(
                 """
